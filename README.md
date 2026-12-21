@@ -1,4 +1,4 @@
-# Seewo Whiteboard Player · OBS Edition
+# Seewo Whiteboard Player ·OBSEdition
 
 **obs-hht-source** —— OBS原生希沃白板课件播放源(v1.2.0)
 
@@ -119,7 +119,7 @@
 - 拖动进度条实时seek(260 ms节流)；音量条0–100实时生效(每块音频现读)
 - 喇叭只认图标自身范围(`W-32..W-8`)，条右侧空白不响应，避免和后续按钮抢热区
 
-> OBS 33的界面是Qt，进程里的GTK从未`gtk_init`，直接建窗会 `abort`
+>OBS33的界面是Qt，进程里的GTK从未`gtk_init`，直接建窗会 `abort`
 > (`Can't create a GtkStyleContext without a display connection`)。
 > 所以插件自己起一条GTK线程跑独立`GMainLoop`，所有GTK调用经
 > `g_main_context_invoke`投递；定时器必须用 `g_timeout_source_new`+`g_source_attach(ctx)`，
@@ -127,7 +127,7 @@
 
 ---
 
-## Windows 版
+##Windows版
 
 `scripts/build-windows.sh`可以在Linux上交叉编译出Windows x64的`.so`→`.dll`，
 用llvm-mingw+从OBS官方安装包里提取的`obs.dll`导出表造导入库，不需要Windows机器：
@@ -140,50 +140,50 @@ ZLIB=/path/to/zlib \
 sh scripts/build-windows.sh
 ```
 
-产物只依赖`obs.dll`和系统DLL（libgcc/libstdc++/winpthreads 都是静态链进去的），
+产物只依赖`obs.dll`和系统DLL(libgcc/libstdc++/winpthreads 都是静态链进去的)，
 扔进`obs-plugins/64bit/`就能用。
 
 Windows 版的功能差异：
 
-| 项 | Linux | Windows |
+| 项 | Linux |Windows|
 |---|---|---|
-| 整页渲染 / 转场 / 对象动画 / 页内音视频 | ✅ | ✅ 完全一致 |
-| GTK 媒体控制条（播放条/进度/音量） | ✅ | ❌ 未实现（OBS 那边是 Qt，没有 GTK） |
-| 媒体暂停 | `SIGSTOP` 冻结 ffmpeg | 停止读管道，恢复后最多残留 ~0.2 s |
-| 源列表图标 | `OBS_ICON_TYPE_SLIDESHOW` | 同左（OBS 不支持插件自带 PNG 图标） |
+| 整页渲染/转场/对象动画/页内音视频 | ✅ | ✅ 完全一致 |
+| GTK媒体控制条(播放条/进度/音量) | ✅ | ❌ 未实现(OBS那边是Qt，没有GTK) |
+| 媒体暂停 | `SIGSTOP`冻结ffmpeg | 停止读管道，恢复后最多残留 ~0.2 s |
+| 源列表图标 | `OBS_ICON_TYPE_SLIDESHOW` | 同左(OBS不支持插件自带PNG图标) |
 
-页内音视频在 Windows 上需要系统里有 `ffmpeg.exe` / `ffprobe.exe`
-（放 OBS 安装目录或 PATH），因为解码是调子进程做的，不内嵌解码器。
+页内音视频在Windows上需要系统里有`ffmpeg.exe`/`ffprobe.exe`
+(放OBS安装目录或PATH)，因为解码是调子进程做的，不内嵌解码器。
 
 ## 普通 Linux 桌面版
 
-`scripts/build-linux.sh` 出 x86_64 的 `.so` 安装包（tar.gz 里带 `install.sh`）。
+`scripts/build-linux.sh`出x86_64的`.so`安装包(tar.gz里带`install.sh`)。
 
-和前两个平台的区别：**Linux 版不需要 libobs 开发包**。`.so` 里对 `obs_*` / `gs_*` /
-`os_gettime_ns` / `blog` 的引用保持未定义，运行时由 OBS 进程自己的 `libobs.so` 解析——
-`dlopen(RTLD_NOW)` 实测可过。所以只要 obs 头文件（`*.h`）+ zlib + simde 就能编。
+和前两个平台的区别：**Linux 版不需要 libobs 开发包**。`.so` 里对 `obs_*`/`gs_*` /
+`os_gettime_ns`/`blog` 的引用保持未定义，运行时由OBS进程自己的 `libobs.so` 解析——
+`dlopen(RTLD_NOW)` 实测可过。所以只要OBS头文件(`*.h`)+ zlib+simde 就能编。
 
 ```sh
 chmod +x scripts/build-linux.sh
 sh scripts/build-linux.sh /path/to/obs-headers /path/to/simde-parent
 ```
 
-脚本会自动探测 GTK3 + freetype：
+脚本会自动探测 GTK3+freetype：
 
 | 编译条件 | 结果 |
 |---|---|
-| 有 `libgtk-3-dev` + `libfreetype-dev` | 带播放控制条，功能与 Termux 版一致 |
-| 没有 | 不出控制条，其余（转场/动画/自动播放/交互放映）不变 |
+| 有 `libgtk-3-dev`+`libfreetype-dev` | 带播放控制条，功能与 Termux 版一致 |
+| 没有 | 不出控制条，其余(转场/动画/自动播放/交互放映)不变 |
 
-安装位置（`install.sh`）：
+安装位置(`install.sh`)：
 
 ```sh
 ./install.sh               # ~/.config/obs-studio/plugins/obs-hht-source/
-sudo ./install.sh --system # /usr/lib/x86_64-linux-gnu/obs-plugins/ + /usr/share/obs/obs-plugins/
+sudo ./install.sh --system # /usr/lib/x86_64-linux-gnu/obs-plugins/+/usr/share/obs/obs-plugins/
 ```
 
-用户目录那份同时写了两套结构：新式 `<Plugin>/obs-hht-source.so`（OBS 33+）和
-旧式 `<Plugin>/bin/64bit/obs-hht-source.so`（OBS 27–32），装一次两个版本都能读到。
+用户目录那份同时写了两套结构：新式`<Plugin>/obs-hht-source.so`(OBS 33+)和
+旧式`<Plugin>/bin/64bit/obs-hht-source.so`(OBS 27–32)，装一次两个版本都能读到。
 
 ## 构建(Termux/Android实测)
 
