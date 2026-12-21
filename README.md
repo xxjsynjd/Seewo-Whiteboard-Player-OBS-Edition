@@ -20,7 +20,7 @@
 
 | 格式 | 处理方式 |
 |---|---|
-| `.hht` | 鸿合HiteBoard Pro白板文档，插件内部解包(ZipCrypto，口令内置)、解析 XML、合成笔迹与运镜，支持逐笔回放 |
+| `.hht` | 鸿合HiteBoard Pro白板文档，插件内部解包(ZipCrypto，口令内置)、解析XML、合成笔迹与运镜，支持逐笔回放 |
 | `.deck` | 预转帧目录(manifest.json+PNG)，由`tools/make_deck.py`从PPTX等转换 |
 | `.enbx` | 希沃白板课件，明文ZIP(全部条目store)，直接取`SlideThumbnails/Slide_N.png`当整页帧 |
 
