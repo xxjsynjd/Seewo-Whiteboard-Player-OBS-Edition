@@ -1,8 +1,8 @@
 ; Seewo Whiteboard Player · OBS Edition —— Windows 安装程序
 ;
-; 安装位置按 OBS 33 的插件加载器（frontend/plugin-manager/PluginModuleLoader_Windows.cpp）来定：
-;   新式全局路径：%ProgramData%\obs-studio\plugins\<Plugin>\<Plugin>.dll  +  <Plugin>\data\
-;   （旧式 %APPDATA%\obs-studio\plugins 从 OBS 33 起不再自动扫描，用户目录要靠 OBS_PLUGINS_PATH 环境变量）
+; 安装位置：<OBS 安装目录>\plugins\<插件名>\<插件名>.dll  +  \data\
+;   —— 对应 OBS 的便携插件路径 kPortablePluginPath = "../../plugins/%module%"
+;   —— OBS 目录不固定在某一个盘：先读注册表，再扫所有盘符的常见落点，都不行就让用户自己选。
 Unicode true
 
 !define APPNAME     "Seewo Whiteboard Player"
@@ -35,7 +35,8 @@ SetCompressorDictSize 32
 
 !define MUI_WELCOMEPAGE_TITLE "安装 ${APPNAME}"
 !define MUI_WELCOMEPAGE_TITLE_3LINES
-!define MUI_WELCOMEPAGE_TEXT "把希沃白板课件直接搬进 OBS 播放。$\r$\n$\r$\n整页画面、页内音视频、页面转场、对象动画全部离线解码——不开希沃电脑端、不走官方投屏中转、不用浏览器源。$\r$\n$\r$\n安装位置遵循 OBS 33 的插件加载规范：C:\ProgramData\obs-studio\plugins\obs-hht-source\ （旧版的 %APPDATA% 路径从 OBS 33 起不再自动扫描）"
+!define MUI_WELCOMEPAGE_TEXT "把希沃白板课件直接搬进 OBS 播放。$\r$\n$\r$\n整页画面、页内音视频、页面转场、对象动画全部离线解码——不开希沃电脑端、不走官方投屏中转、不用浏览器源。$\r$\n$\r$\n插件会装进你 OBS 安装目录下的 plugins 文件夹，OBS 装在哪个盘都行。"
+!define MUI_DIRECTORYPAGE_TEXT_TOP "确认插件安装位置。默认值是按你机器上的 OBS 安装目录算出来的；如果不对，点「浏览」改成你实际的 <OBS 目录>\plugins\obs-hht-source。"
 !define MUI_LICENSEPAGE_TEXT_TOP "请阅读并同意许可协议"
 !define MUI_FINISHPAGE_TITLE "${APPNAME} 安装完成"
 !define MUI_FINISHPAGE_TEXT "重启 OBS Studio 后，在「来源」面板点 + ，即可看到「HHT 白板文档」。$\r$\n$\r$\n页内音视频需要系统里有 ffmpeg.exe / ffprobe.exe（放 OBS 安装目录或 PATH 即可）。"
@@ -47,6 +48,7 @@ SetCompressorDictSize 32
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "LICENSE"
+!insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -74,47 +76,71 @@ VIAddVersionKey /LANG=2052 "ProductVersion"  "${VERSION}"
 VIAddVersionKey /LANG=2052 "CompanyName"     "${PUBLISHER}"
 VIAddVersionKey /LANG=2052 "LegalCopyright"  "MIT License"
 
+; 每个盘符试几个常见落点（OBS 可能在 D:/E: 等任意盘，也可能是绿色解压版）
+Function CheckDrive
+  ${If} $OBSDir == ""
+    StrCpy $2 "$9"
+    ${If} ${FileExists} "$2obs-studio\bin\64bit\obs64.exe"
+      StrCpy $OBSDir "$2obs-studio"
+    ${ElseIf} ${FileExists} "$2Program Files\obs-studio\bin\64bit\obs64.exe"
+      StrCpy $OBSDir "$2Program Files\obs-studio"
+    ${ElseIf} ${FileExists} "$2Program Files (x86)\obs-studio\bin\64bit\obs64.exe"
+      StrCpy $OBSDir "$2Program Files (x86)\obs-studio"
+    ${ElseIf} ${FileExists} "$2OBS Studio\bin\64bit\obs64.exe"
+      StrCpy $OBSDir "$2OBS Studio"
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
-  ; 找 OBS：先看注册表，再看两个常见安装路径
   StrCpy $OBSDir ""
+
+  ; 1) 注册表（部分安装包会写）
   ReadRegStr $0 HKLM "SOFTWARE\OBS Studio" "InstallDir"
   ${If} $0 != ""
   ${AndIf} ${FileExists} "$0\bin\64bit\obs64.exe"
     StrCpy $OBSDir "$0"
   ${EndIf}
+  ReadRegStr $0 HKCU "SOFTWARE\OBS Studio" "InstallDir"
   ${If} $OBSDir == ""
-    ${If} ${FileExists} "$PROGRAMFILES64\obs-studio\bin\64bit\obs64.exe"
-      StrCpy $OBSDir "$PROGRAMFILES64\obs-studio"
-    ${ElseIf} ${FileExists} "$PROGRAMFILES\obs-studio\bin\64bit\obs64.exe"
-      StrCpy $OBSDir "$PROGRAMFILES\obs-studio"
-    ${EndIf}
+  ${AndIf} $0 != ""
+  ${AndIf} ${FileExists} "$0\bin\64bit\obs64.exe"
+    StrCpy $OBSDir "$0"
   ${EndIf}
+
+  ; 2) 扫所有盘符
+  ${If} $OBSDir == ""
+    ${GetDrives} "HDD|FDD" CheckDrive
+  ${EndIf}
+
+  ; 3) 兜底：给一个能改的默认值
+  ${If} $OBSDir == ""
+    StrCpy $OBSDir "$PROGRAMFILES64\obs-studio"
+  ${EndIf}
+
+  StrCpy $INSTDIR "$OBSDir\plugins\${PLUGIN}"
 FunctionEnd
 
-LangString DESC_GLOBAL ${LANG_SIMPCHINESE} "装到 C:\ProgramData\obs-studio\plugins\obs-hht-source\ ，这是 OBS 33 起 Windows 上第三方插件的全局目录，对所有用户生效，升级 OBS 也不会丢。"
-LangString DESC_PORTABLE ${LANG_SIMPCHINESE} "仅当你用的是 OBS 便携版（目录里有 portable_mode.txt）时勾选：装到 OBS 目录旁边的 plugins\obs-hht-source\ ，随 OBS 一起带走。"
+LangString DESC_MAIN ${LANG_SIMPCHINESE} "插件本体装到 <OBS 安装目录>\plugins\obs-hht-source\ ：dll 直接放这个文件夹，图标资源在 data\ 子目录。"
+LangString DESC_ALT  ${LANG_SIMPCHINESE} "可选：再往 C:\ProgramData\obs-studio\plugins\obs-hht-source\ 放一份，给不读 OBS 目录 plugins 的旧版本用。不需要就别勾。"
 
-Section "安装插件（OBS 33 全局目录）" SEC_GLOBAL
+Section "安装插件到 OBS 的 plugins 目录" SEC_MAIN
   SectionIn RO
-  ; NSIS 没有 $COMMONAPPDATA：切到 all-users 上下文后 $APPDATA 就是 C:\ProgramData
-  SetShellVarContext all
-  StrCpy $R0 "$APPDATA\obs-studio\plugins\${PLUGIN}"
-  SetOutPath "$R0"
+  SetOutPath "$INSTDIR"
   File "obs-hht-source.dll"
-  SetOutPath "$R0\data"
+  SetOutPath "$INSTDIR\data"
   File "res\icon.png"
   File "res\icon@256.png"
-  SetOutPath "$R0"
+  SetOutPath "$INSTDIR"
   File "LICENSE"
-  FileOpen $0 "$R0\安装说明.txt" w
+  FileOpen $0 "$INSTDIR\安装说明.txt" w
   FileWrite $0 "Seewo Whiteboard Player · OBS Edition ${VERSION}$\r$\n"
   FileWrite $0 "==========================================$\r$\n$\r$\n"
-  FileWrite $0 "安装位置：C:\ProgramData\obs-studio\plugins\${PLUGIN}\$\r$\n"
+  FileWrite $0 "安装位置：$INSTDIR$\r$\n"
   FileWrite $0 "  obs-hht-source.dll      插件本体$\r$\n"
   FileWrite $0 "  data\icon.png           图标资源$\r$\n$\r$\n"
-  FileWrite $0 "OBS 33 起，Windows 上第三方插件的全局目录是 C:\ProgramData\obs-studio\plugins\ ，$\r$\n"
-  FileWrite $0 "每个插件一个子目录、dll 直接放子目录根部。旧版的 %APPDATA%\obs-studio\plugins\ $\r$\n"
-  FileWrite $0 "从 OBS 33 起不再自动扫描（用户目录要靠 OBS_PLUGINS_PATH 环境变量）。$\r$\n$\r$\n"
+  FileWrite $0 "这是 OBS 安装目录下的 plugins 子目录。$\r$\n"
+  FileWrite $0 "换盘、换目录都能用，只要它在你 OBS 安装目录的 plugins 下面。$\r$\n$\r$\n"
   FileWrite $0 "用法：$\r$\n"
   FileWrite $0 "  1. 重启 OBS Studio$\r$\n"
   FileWrite $0 "  2. 来源面板点 +，选「HHT 白板文档」$\r$\n"
@@ -125,64 +151,57 @@ Section "安装插件（OBS 33 全局目录）" SEC_GLOBAL
   FileWrite $0 "卸载：控制面板 → 程序和功能 → ${APPNAME} · ${APPSUB}$\r$\n"
   FileClose $0
 
-  WriteUninstaller "$R0\uninstall.exe"
+  WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKLM "${UNKEY}" "DisplayName"     "${APPNAME} · ${APPSUB}"
   WriteRegStr HKLM "${UNKEY}" "DisplayVersion"  "${VERSION}"
   WriteRegStr HKLM "${UNKEY}" "Publisher"       "${PUBLISHER}"
   WriteRegStr HKLM "${UNKEY}" "URLInfoAbout"    "${HOMEPAGE}"
-  WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$R0\uninstall.exe"'
-  WriteRegStr HKLM "${UNKEY}" "InstallLocation" "$R0"
+  WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
+  WriteRegStr HKLM "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegDWORD HKLM "${UNKEY}" "NoModify" 1
   WriteRegDWORD HKLM "${UNKEY}" "NoRepair" 1
 SectionEnd
 
-Section /o "同时装到 OBS 便携版目录" SEC_PORTABLE
-  ${If} $OBSDir == ""
-    MessageBox MB_ICONSTOP "没找到 OBS 安装目录，无法判断便携版位置。$\r$\n请先安装 OBS Studio 后再勾选这一项。"
-    Abort
-  ${EndIf}
-  SetOutPath "$OBSDir\..\plugins\${PLUGIN}"
+Section /o "另外复制一份到 ProgramData（旧版兜底）" SEC_ALT
+  SetShellVarContext all
+  SetOutPath "$APPDATA\obs-studio\plugins\${PLUGIN}"
   File "obs-hht-source.dll"
-  SetOutPath "$OBSDir\..\plugins\${PLUGIN}\data"
+  SetOutPath "$APPDATA\obs-studio\plugins\${PLUGIN}\data"
   File "res\icon.png"
   File "res\icon@256.png"
+  SetShellVarContext current
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_GLOBAL}   $(DESC_GLOBAL)
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_PORTABLE} $(DESC_PORTABLE)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_MAIN} $(DESC_MAIN)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_ALT}  $(DESC_ALT)
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 ; ── 卸载 ────────────────────────────────────────────────────
 Section "Uninstall"
+  Delete "$INSTDIR\obs-hht-source.dll"
+  Delete "$INSTDIR\data\icon.png"
+  Delete "$INSTDIR\data\icon@256.png"
+  Delete "$INSTDIR\LICENSE"
+  Delete "$INSTDIR\安装说明.txt"
+  RMDir  "$INSTDIR\data"
+  Delete "$INSTDIR\uninstall.exe"
+  RMDir  "$INSTDIR"
+
+  ; ProgramData 那份
   SetShellVarContext all
-  StrCpy $R0 "$APPDATA\obs-studio\plugins\${PLUGIN}"
-  Delete "$R0\obs-hht-source.dll"
-  Delete "$R0\data\icon.png"
-  Delete "$R0\data\icon@256.png"
-  Delete "$R0\LICENSE"
-  Delete "$R0\安装说明.txt"
-  RMDir  "$R0\data"
-  Delete "$R0\uninstall.exe"
-  RMDir  "$R0"
+  Delete "$APPDATA\obs-studio\plugins\${PLUGIN}\obs-hht-source.dll"
+  Delete "$APPDATA\obs-studio\plugins\${PLUGIN}\data\icon.png"
+  Delete "$APPDATA\obs-studio\plugins\${PLUGIN}\data\icon@256.png"
+  RMDir  "$APPDATA\obs-studio\plugins\${PLUGIN}\data"
+  RMDir  "$APPDATA\obs-studio\plugins\${PLUGIN}"
 
-  ; 便携版那份
-  ReadRegStr $0 HKLM "SOFTWARE\OBS Studio" "InstallDir"
-  ${If} $0 != ""
-    Delete "$0\..\plugins\${PLUGIN}\obs-hht-source.dll"
-    Delete "$0\..\plugins\${PLUGIN}\data\icon.png"
-    Delete "$0\..\plugins\${PLUGIN}\data\icon@256.png"
-    RMDir  "$0\..\plugins\${PLUGIN}\data"
-    RMDir  "$0\..\plugins\${PLUGIN}"
-  ${EndIf}
-
-  ; 旧版安装器留下的 %APPDATA% 布局（OBS 28–32 时代）
+  ; 旧版安装器留下的布局
   SetShellVarContext current
   Delete "$APPDATA\obs-studio\plugins\${PLUGIN}\bin\64bit\obs-hht-source.dll"
   RMDir  "$APPDATA\obs-studio\plugins\${PLUGIN}\bin\64bit"
   RMDir  "$APPDATA\obs-studio\plugins\${PLUGIN}\bin"
   Delete "$APPDATA\obs-studio\plugins\${PLUGIN}\data\${PLUGIN}\icon.png"
-  Delete "$APPDATA\obs-studio\plugins\${PLUGIN}\data\${PLUGIN}\icon@256.png"
   RMDir  "$APPDATA\obs-studio\plugins\${PLUGIN}\data\${PLUGIN}"
   RMDir  "$APPDATA\obs-studio\plugins\${PLUGIN}\data"
   RMDir  "$APPDATA\obs-studio\plugins\${PLUGIN}"
