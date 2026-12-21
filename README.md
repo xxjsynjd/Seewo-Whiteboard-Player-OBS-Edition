@@ -140,10 +140,10 @@ ZLIB=/path/to/zlib \
 sh scripts/build-windows.sh
 ```
 
-产物只依赖`obs.dll`和系统DLL(libgcc/libstdc++/winpthreads 都是静态链进去的)，
+产物只依赖`obs.dll`和系统DLL(libgcc/libstdc++/winpthreads都是静态链进去的)，
 扔进`obs-plugins/64bit/`就能用。
 
-Windows 版的功能差异：
+Windows版的功能差异：
 
 | 项 | Linux |Windows|
 |---|---|---|
@@ -155,13 +155,13 @@ Windows 版的功能差异：
 页内音视频在Windows上需要系统里有`ffmpeg.exe`/`ffprobe.exe`
 (放OBS安装目录或PATH)，因为解码是调子进程做的，不内嵌解码器。
 
-## 普通 Linux 桌面版
+## 普通Linux桌面版
 
 `scripts/build-linux.sh`出x86_64的`.so`安装包(tar.gz里带`install.sh`)。
 
-和前两个平台的区别：**Linux 版不需要 libobs 开发包**。`.so` 里对 `obs_*`/`gs_*` /
-`os_gettime_ns`/`blog` 的引用保持未定义，运行时由OBS进程自己的 `libobs.so` 解析——
-`dlopen(RTLD_NOW)` 实测可过。所以只要OBS头文件(`*.h`)+ zlib+simde 就能编。
+和前两个平台的区别：**Linux版不需要libobs开发包**。`.so`里对 `obs_*`/`gs_*` /
+`os_gettime_ns`/`blog`的引用保持未定义，运行时由OBS进程自己的 `libobs.so` 解析——
+`dlopen(RTLD_NOW)`实测可过。所以只要OBS头文件(`*.h`+zlib+simde就能编。
 
 ```sh
 chmod +x scripts/build-linux.sh
