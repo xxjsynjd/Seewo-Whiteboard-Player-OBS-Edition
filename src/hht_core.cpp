@@ -2,6 +2,9 @@
 #include "hht_core.hpp"
 #include "png_decode.hpp"
 
+#ifdef _WIN32
+#include <direct.h>
+#endif
 #include <zlib.h>
 
 #include <algorithm>
@@ -1489,7 +1492,14 @@ static std::string base_name(const std::string &p) {
 
 static void mkdir_p(const std::string &dir) {
 #ifdef _WIN32
-    _mkdir(dir.c_str());
+    // Windows 下逐级创建（驱动盘符段如 "C:" 也要处理）
+    std::string cur;
+    for (size_t i = 0; i <= dir.size(); i++) {
+        if (i == dir.size() || dir[i] == '/' || dir[i] == '\\') {
+            cur = dir.substr(0, i);
+            if (cur.size() > 2 && cur.compare(cur.size() - 1, 1, ":") != 0) _mkdir(cur.c_str());
+        }
+    }
 #else
     std::string cur;
     for (size_t i = 0; i <= dir.size(); i++) {

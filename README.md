@@ -127,6 +127,34 @@
 
 ---
 
+## Windows 版
+
+`scripts/build-windows.sh` 可以在 Linux 上交叉编译出 Windows x64 的 `.so`→`.dll`，
+用 llvm-mingw + 从 OBS 官方安装包里提取的 `obs.dll` 导出表造导入库，不需要 Windows 机器：
+
+```sh
+MINGW_BIN=~/llvm-mingw/bin \
+OBS_DLL=/path/to/obs.dll \
+OBS_INC=/path/to/libobs-headers \
+ZLIB=/path/to/zlib \
+sh scripts/build-windows.sh
+```
+
+产物只依赖 `obs.dll` 和系统 DLL（libgcc/libstdc++/winpthreads 都是静态链进去的），
+扔进 `obs-plugins/64bit/` 就能用。
+
+Windows 版的功能差异：
+
+| 项 | Linux | Windows |
+|---|---|---|
+| 整页渲染 / 转场 / 对象动画 / 页内音视频 | ✅ | ✅ 完全一致 |
+| GTK 媒体控制条（播放条/进度/音量） | ✅ | ❌ 未实现（OBS 那边是 Qt，没有 GTK） |
+| 媒体暂停 | `SIGSTOP` 冻结 ffmpeg | 停止读管道，恢复后最多残留 ~0.2 s |
+| 源列表图标 | `OBS_ICON_TYPE_SLIDESHOW` | 同左（OBS 不支持插件自带 PNG 图标） |
+
+页内音视频在 Windows 上需要系统里有 `ffmpeg.exe` / `ffprobe.exe`
+（放 OBS 安装目录或 PATH），因为解码是调子进程做的，不内嵌解码器。
+
 ## 构建(Termux/Android实测)
 
 ```bash

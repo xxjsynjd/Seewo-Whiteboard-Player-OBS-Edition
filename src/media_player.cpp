@@ -1,9 +1,12 @@
 // media_player.cpp —— 内嵌音视频解码（ffmpeg 子进程）
 #include "media_player.hpp"
 
+#include <atomic>
 #include <cerrno>
 #include <cstdlib>
+#include <chrono>
 #include <cstring>
+#include <thread>
 
 #if !defined(_WIN32)
 #include <fcntl.h>
@@ -15,6 +18,17 @@
 namespace hht {
 
 namespace {
+
+// Windows 没有 /dev/null 也没有 popen：cmd 用 NUL，函数名带下划线
+#if defined(_WIN32)
+#define POPEN _popen
+#define PCLOSE _pclose
+#define NULL_DEV "2>NUL"
+#else
+#define POPEN popen
+#define PCLOSE pclose
+#define NULL_DEV "2>/dev/null"
+#endif
 
 std::string shell_quote(const std::string &s) {
 #ifdef _WIN32
@@ -93,6 +107,9 @@ public:
             got += (size_t)r;
         }
 #else
+        while (paused_.load() && !closing_.load())
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        if (closing_.load()) return 0;
         got = std::fread(buf, 1, n, p_);
 #endif
         return (long)got;
@@ -101,6 +118,10 @@ public:
     void signal_proc(int sig) {
 #if !defined(_WIN32)
         if (pid_ > 0) ::kill(pid_, sig);
+#else
+        // Windows 没有 SIGSTOP：靠"停止读管道"让 ffmpeg 阻塞在写入上，
+        // CPU 不空转；恢复后管道里最多残留 ~0.2 s 音频。
+        paused_.store(sig == 1);
 #endif
     }
     void kill_tree() {
@@ -116,6 +137,8 @@ public:
             pid_ = -1;
         }
 #else
+        closing_.store(true);
+        paused_.store(false);
         if (p_) {
             _pclose(p_);
             p_ = nullptr;
@@ -129,6 +152,8 @@ private:
     pid_t pid_ = -1;
     int fd_ = -1;
 #else
+    std::atomic<bool> paused_{false};
+    std::atomic<bool> closing_{false};
     FILE *p_ = nullptr;
 #endif
 };
@@ -139,13 +164,13 @@ private:
 
 double probe_duration_sec(const std::string &file) {
     std::string cmd = "ffprobe -v error -show_entries format=duration -of csv=p=0 " +
-                      shell_quote(file) + " 2>/dev/null";
-    FILE *f = popen(cmd.c_str(), "r");
+                      shell_quote(file) + " " NULL_DEV;
+    FILE *f = POPEN(cmd.c_str(), "r");
     if (!f) return -1.0;
     char line[128] = {0};
     double d = -1.0;
     if (fgets(line, sizeof(line), f)) d = atof(line);
-    pclose(f);
+    PCLOSE(f);
     return d > 0 ? d : -1.0;
 }
 
@@ -175,7 +200,7 @@ bool FfVideoPlayer::open(const std::string &file, double start_sec, double max_s
                       (max_sec > 0.01 ? "-t " + num(max_sec) + " " : std::string()) +
                       "-an -sn -dn -vf \"fps=" + std::to_string(fps_) + ",scale=" +
                       std::to_string(w_) + ":" + std::to_string(h_) +
-                      ":flags=bilinear\" -pix_fmt rgba -f rawvideo - 2>/dev/null";
+                      ":flags=bilinear\" -pix_fmt rgba -f rawvideo - " NULL_DEV;
     cmd_ = cmd;
 
     auto *pr = new Proc();
@@ -229,7 +254,11 @@ bool FfVideoPlayer::fetch(VideoFrame &out) {
 }
 
 void FfVideoPlayer::set_paused(bool paused) {
+#if !defined(_WIN32)
     if (proc_) ((Proc *)proc_)->signal_proc(paused ? SIGSTOP : SIGCONT);
+#else
+    if (proc_) ((Proc *)proc_)->signal_proc(paused ? 1 : 0);
+#endif
 }
 
 void FfVideoPlayer::close() {
@@ -302,7 +331,11 @@ void FfAudioPlayer::loop() {
 }
 
 void FfAudioPlayer::set_paused(bool paused) {
+#if !defined(_WIN32)
     if (proc_) ((Proc *)proc_)->signal_proc(paused ? SIGSTOP : SIGCONT);
+#else
+    if (proc_) ((Proc *)proc_)->signal_proc(paused ? 1 : 0);
+#endif
 }
 
 void FfAudioPlayer::close() {
