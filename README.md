@@ -129,8 +129,8 @@
 
 ## Windows 版
 
-`scripts/build-windows.sh` 可以在 Linux 上交叉编译出 Windows x64 的 `.so`→`.dll`，
-用 llvm-mingw + 从 OBS 官方安装包里提取的 `obs.dll` 导出表造导入库，不需要 Windows 机器：
+`scripts/build-windows.sh`可以在Linux上交叉编译出Windows x64的`.so`→`.dll`，
+用llvm-mingw+从OBS官方安装包里提取的`obs.dll`导出表造导入库，不需要Windows机器：
 
 ```sh
 MINGW_BIN=~/llvm-mingw/bin \
@@ -140,8 +140,8 @@ ZLIB=/path/to/zlib \
 sh scripts/build-windows.sh
 ```
 
-产物只依赖 `obs.dll` 和系统 DLL（libgcc/libstdc++/winpthreads 都是静态链进去的），
-扔进 `obs-plugins/64bit/` 就能用。
+产物只依赖`obs.dll`和系统DLL（libgcc/libstdc++/winpthreads 都是静态链进去的），
+扔进`obs-plugins/64bit/`就能用。
 
 Windows 版的功能差异：
 
