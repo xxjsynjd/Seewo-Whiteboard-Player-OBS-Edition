@@ -5,3 +5,5 @@ build_*/
 *.o
 *.zip
 *.tgz
+installer-win/*.dll
+installer-win/*.exe
