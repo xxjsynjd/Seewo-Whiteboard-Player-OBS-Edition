@@ -127,7 +127,7 @@
 
 ---
 
-## 构建(Termux/Android 实测)
+## 构建(Termux/Android实测)
 
 ```bash
 g++ -shared -fPIC -std=c++17 -O2 -pthread -DHHT_HAVE_FREETYPE -DHHT_HAVE_GTK \
