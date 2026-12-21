@@ -103,7 +103,7 @@
 - 滚轮上/下 → 上/下一页，双击/空格 → 暂停·继续
 - `→/PageDown/N/Enter`下一页，`←/PageUp/P`上一页，`Home`首页，`End`末页
 - 点在**页内音视频元件**上不翻页，而是显示它自己的控制条
-- 曾经画在画布上的"像素层控制条"已彻底删除，**所有控制UI都是独立的 GTK3 窗口**，
+- 曾经画在画布上的"像素层控制条"已彻底删除，**所有控制UI都是独立的GTK3窗口**，
   天然不进录制/推流画面
 
 ### 元素级媒体控制条
@@ -159,7 +159,7 @@ g++ -shared -fPIC -std=c++17 -O2 -pthread -DHHT_HAVE_FREETYPE -DHHT_HAVE_GTK \
 1. **OBS 33不支持插件自定义PNG图标**。`icon_type = OBS_ICON_TYPE_CUSTOM`会落到默认"文档"图标；
    `data/icon.png`、`data/obs-plugins/<mod>/icon.png`两条路径都实测无效(libobs二进制里没有该查找逻辑)。
    因此源图标只能用内置种类：课件源=`OBS_ICON_TYPE_SLIDESHOW`，投屏源=`OBS_ICON_TYPE_WINDOW_CAPTURE`。
-   `data/icon.png`(希沃白板黑白样式)保留作项目物料，将来 OBS 支持即可直接启用。
+   `data/icon.png`(希沃白板黑白样式)保留作项目物料，将来OBS支持即可直接启用。
 2. GTK控制条依赖宿主OBS为Qt构建(OBS 29+都是)，且系统有GTK3运行时(Termux下`gtk+-3.0`3.24.52实测可用)。
 3. `.hht`的运镜/笔迹回放依赖文档自带的timeline，缺timeline时退化为静态页。
 
