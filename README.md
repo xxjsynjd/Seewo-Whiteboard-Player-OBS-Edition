@@ -155,6 +155,36 @@ Windows 版的功能差异：
 页内音视频在 Windows 上需要系统里有 `ffmpeg.exe` / `ffprobe.exe`
 （放 OBS 安装目录或 PATH），因为解码是调子进程做的，不内嵌解码器。
 
+## 普通 Linux 桌面版
+
+`scripts/build-linux.sh` 出 x86_64 的 `.so` 安装包（tar.gz 里带 `install.sh`）。
+
+和前两个平台的区别：**Linux 版不需要 libobs 开发包**。`.so` 里对 `obs_*` / `gs_*` /
+`os_gettime_ns` / `blog` 的引用保持未定义，运行时由 OBS 进程自己的 `libobs.so` 解析——
+`dlopen(RTLD_NOW)` 实测可过。所以只要 obs 头文件（`*.h`）+ zlib + simde 就能编。
+
+```sh
+chmod +x scripts/build-linux.sh
+sh scripts/build-linux.sh /path/to/obs-headers /path/to/simde-parent
+```
+
+脚本会自动探测 GTK3 + freetype：
+
+| 编译条件 | 结果 |
+|---|---|
+| 有 `libgtk-3-dev` + `libfreetype-dev` | 带播放控制条，功能与 Termux 版一致 |
+| 没有 | 不出控制条，其余（转场/动画/自动播放/交互放映）不变 |
+
+安装位置（`install.sh`）：
+
+```sh
+./install.sh               # ~/.config/obs-studio/plugins/obs-hht-source/
+sudo ./install.sh --system # /usr/lib/x86_64-linux-gnu/obs-plugins/ + /usr/share/obs/obs-plugins/
+```
+
+用户目录那份同时写了两套结构：新式 `<Plugin>/obs-hht-source.so`（OBS 33+）和
+旧式 `<Plugin>/bin/64bit/obs-hht-source.so`（OBS 27–32），装一次两个版本都能读到。
+
 ## 构建(Termux/Android实测)
 
 ```bash

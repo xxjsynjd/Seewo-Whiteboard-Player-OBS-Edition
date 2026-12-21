@@ -47,3 +47,10 @@
 
 ## 1.0.0
 - 首个可用版本：`.hht` 逐笔回放、`.deck` 预转帧、`.enbx` 静态整页、网络投屏源、交互翻页
+
+## 1.2.0-linux — 普通 Linux x86_64 安装包
+
+- 新增 `scripts/build-linux.sh` + `installer-linux/`，产 `Seewo-Whiteboard-Player-1.2.0-linux-x86_64.tar.gz`
+- 不依赖 libobs 开发包：libobs 符号保持未定义，运行时由 OBS 解析
+- 自动探测 GTK3/freetype，有则编入播放控制条
+- install.sh 同时铺新式（OBS 33+）与旧式（OBS 27–32）插件目录结构
